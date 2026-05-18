@@ -1,0 +1,78 @@
+package rules.forward;
+
+import com.ftn.sbnz.model.events.SensorReading;
+import com.ftn.sbnz.model.events.GranulatLow;
+import com.ftn.sbnz.model.events.GranulatCritical;
+import com.ftn.sbnz.model.events.ExtruderStopped;
+import com.ftn.sbnz.model.events.ProductionLineStopped;
+import com.ftn.sbnz.model.facts.ProductContext;
+import com.ftn.sbnz.model.facts.ContextConfig;
+import com.ftn.sbnz.model.facts.Machine;
+import com.ftn.sbnz.model.facts.Action;
+import com.ftn.sbnz.model.enums.ActionType;
+import com.ftn.sbnz.model.enums.MachineStatus;
+
+// CHAIN 1: Granulat ispod minimuma -> obavesti i dispatch GranulatLow
+rule "Chain 1 - Granulat nizak"
+    when
+        $ctx: ProductContext(active == true, $cfg: config != null)
+        $r: SensorReading(paramName == "nivo_granulat",
+                          value < $cfg.minNivoGranulat,
+                          $m: machineId)
+        not (GranulatLow(machineId == $m))
+    then
+        System.out.println("[CHAIN-1] Granulat nizak na masini " + $m + " val=" + $r.getValue());
+        insert(new Action(ActionType.INFORM_USER,
+                "Nizak nivo granulata (" + $r.getValue() + ")", $m, 0));
+        insert(new GranulatLow($m, $r.getValue()));
+end
+
+// CHAIN 2: GranulatLow + nivo < 10 -> alarm + GranulatCritical
+rule "Chain 2 - Granulat kritican"
+    when
+        $g: GranulatLow($m: machineId, level < 10)
+        not (GranulatCritical(machineId == $m))
+    then
+        System.out.println("[CHAIN-2] Granulat kriticno nizak na masini " + $m);
+        insert(new Action(ActionType.ALARM_USER,
+                "ALARM: kriticno nizak nivo granulata", $m, 0));
+        insert(new GranulatCritical($m));
+end
+
+// CHAIN 3: GranulatCritical -> stopExtruder + ExtruderStopped
+rule "Chain 3 - Stop ekstruder"
+    when
+        $g: GranulatCritical($m: machineId)
+        not (ExtruderStopped(machineId == $m))
+    then
+        System.out.println("[CHAIN-3] Zaustavlja se ekstruder " + $m);
+        insert(new Action(ActionType.STOP_EXTRUDER,
+                "Zaustavi ekstruder zbog kritican nivo granulata", $m, 0));
+        insert(new ExtruderStopped($m));
+end
+
+// CHAIN 4: ExtruderStopped + konfekciona masina ON -> stopConfectionMachine
+rule "Chain 4 - Stop konfekciona masina"
+    when
+        $e: ExtruderStopped($extId: machineId)
+        $cm: Machine(extruderId == $extId, confectionMachine == true,
+                     status == MachineStatus.ON, $cmId: id)
+        not (ProductionLineStopped(machineId == $cmId))
+    then
+        System.out.println("[CHAIN-4] Zaustavlja se konfekciona masina " + $cmId);
+        insert(new Action(ActionType.STOP_CONFECTION_MACHINE,
+                "Zaustavi konfekcionu masinu " + $cm.getName(), $cmId, 0));
+        insert(new ProductionLineStopped($cmId));
+end
+
+// CHAIN 5: ProductionLineStopped -> generateOrderRequest + informManager
+rule "Chain 5 - Generisi nabavku granulata"
+    when
+        $p: ProductionLineStopped($m: machineId)
+    then
+        System.out.println("[CHAIN-5] Generisi narudzbinu granulata; masina=" + $m);
+        insert(new Action(ActionType.GENERATE_ORDER_REQUEST,
+                "Generisi nabavku granulata", $m, 0));
+        insert(new Action(ActionType.INFORM_MANAGER,
+                "Linija stoji - obavesti menadzera", $m, 0));
+end

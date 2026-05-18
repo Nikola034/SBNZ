@@ -1,0 +1,53 @@
+package rules.cep;
+
+import java.util.Date;
+
+import com.ftn.sbnz.model.events.DefectEvent;
+import com.ftn.sbnz.model.events.ProductionEvent;
+import com.ftn.sbnz.model.events.SkartAggregate5min;
+import com.ftn.sbnz.model.events.SkartTrendRising;
+import com.ftn.sbnz.model.facts.Machine;
+import com.ftn.sbnz.model.facts.ProductContext;
+import com.ftn.sbnz.model.facts.ContextConfig;
+import com.ftn.sbnz.model.facts.Action;
+import com.ftn.sbnz.model.enums.ActionType;
+
+// Agregacija defekata na nivou 5 minuta - skart procenat = #defekata / #proizvedenih
+rule "CEP - Skart agregacija 5min"
+    salience -10
+    when
+        $machine: Machine($m: id)
+        not (SkartAggregate5min(machineId == $m) over window:time(5m))
+        $dc: Number(intValue > 0) from accumulate(
+                $de: DefectEvent(machineId == $m) over window:time(5m),
+                count($de))
+        $tc: Number(intValue > 0) from accumulate(
+                $pe: ProductionEvent(machineId == $m) over window:time(5m),
+                count($pe))
+    then
+        double pct = ($dc.doubleValue() / $tc.doubleValue()) * 100.0;
+        long sessionNow = drools.getKieRuntime().getSessionClock().getCurrentTime();
+        System.out.println("[CEP] SkartAggregate5min: machine=" + $m + " defects=" + $dc
+                + " total=" + $tc + " procenat=" + pct);
+        insert(new SkartAggregate5min(new Date(sessionNow), $m, pct, $dc.longValue(), $tc.longValue()));
+end
+
+// Rastuci trend skarta: 3 uzastopna prekoracenja praga -> sugerisi servis
+rule "CEP - Rastuci trend skarta"
+    when
+        $ctx: ProductContext(active == true, $cfg: config != null)
+        $s1: SkartAggregate5min(procenat > $cfg.maxSkartProcenat, $m: machineId)
+        $s2: SkartAggregate5min(this after $s1, machineId == $m,
+                                 procenat > $cfg.maxSkartProcenat)
+        $s3: SkartAggregate5min(this after $s2, machineId == $m,
+                                 procenat > $cfg.maxSkartProcenat)
+        not (SkartTrendRising(machineId == $m) over window:time(15m))
+    then
+        System.out.println("[CEP] Rastuci trend skarta na masini " + $m
+                + " (3x prekoracenje praga " + $cfg.getMaxSkartProcenat() + "%)");
+        insert(new Action(ActionType.INFORM_USER,
+                "Detektovan rastuci trend skarta - 3 uzastopna prekoracenja praga", $m, 0));
+        insert(new Action(ActionType.SUGGEST_MAINTENANCE,
+                "Predlazem preventivni servis masine " + $m, $m, 0));
+        insert(new SkartTrendRising($m));
+end

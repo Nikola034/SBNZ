@@ -1,0 +1,147 @@
+# ============================================================================
+# Claude Code
+# ============================================================================
+.claude/
+CLAUDE.md.local
+.claude.local/
+
+# ============================================================================
+# Angular / Node / npm
+# ============================================================================
+# dependencies
+node_modules/
+**/node_modules/
+
+# build outputs
+dist/
+**/dist/
+tmp/
+out-tsc/
+bazel-out/
+
+# Angular cache
+.angular/
+**/.angular/
+
+# npm / yarn / pnpm
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+.npm/
+.yarn-integrity
+
+# Tests / coverage
+coverage/
+**/coverage/
+*.lcov
+.nyc_output/
+junit.xml
+
+# Env files (sa lokalnim kredencijalima)
+.env
+.env.local
+.env.*.local
+
+# ============================================================================
+# Java / Maven
+# ============================================================================
+# Build outputs
+target/
+**/target/
+*.class
+*.jar
+*.war
+*.ear
+*.nar
+hs_err_pid*
+replay_pid*
+
+# Maven
+.mvn/wrapper/maven-wrapper.jar
+.mvn/wrapper/maven-wrapper.properties
+
+# Logs
+*.log
+logs/
+spring.log
+
+# Spring Boot
+*.pid
+
+# ============================================================================
+# IntelliJ IDEA
+# ============================================================================
+.idea/
+*.iml
+*.ipr
+*.iws
+out/
+
+# ============================================================================
+# Eclipse / STS
+# ============================================================================
+.classpath
+.project
+.settings/
+.factorypath
+.springBeans
+.sts4-cache/
+
+# ============================================================================
+# VS Code
+# ============================================================================
+.vscode/
+*.code-workspace
+
+# ============================================================================
+# NetBeans
+# ============================================================================
+nbproject/private/
+nbbuild/
+nbdist/
+.nb-gradle/
+
+# ============================================================================
+# OS — Windows / macOS / Linux
+# ============================================================================
+# Windows
+Thumbs.db
+Thumbs.db:encryptable
+ehthumbs.db
+ehthumbs_vista.db
+Desktop.ini
+$RECYCLE.BIN/
+*.lnk
+
+# macOS
+.DS_Store
+.AppleDouble
+.LSOverride
+._*
+.Spotlight-V100
+.Trashes
+
+# Linux
+*~
+.directory
+.Trash-*
+
+# ============================================================================
+# Editori / Razno
+# ============================================================================
+*.swp
+*.swo
+*.bak
+*.tmp
+*~
+
+# Lokalno generisani fajlovi (npm install lutka u root)
+/package-lock.json
+/package.json
+
+# ============================================================================
+# Šta SE čuva (eksplicitno, da slučajno ne ignorišemo važno)
+# ============================================================================
+# !backend/.mvn/wrapper/maven-wrapper.jar   # ako ti treba wrapper jar u repu, otkomentariši
+# !frontend/package-lock.json               # poželjno čuvati za reproducibilan build

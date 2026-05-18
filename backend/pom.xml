@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <groupId>com.ftn.sbnz</groupId>
+    <artifactId>sbnz-parent</artifactId>
+    <version>0.0.1-SNAPSHOT</version>
+    <packaging>pom</packaging>
+    <name>sbnz-parent</name>
+    <description>Automatizovana proizvodnja plasticnih kesa i dzakova - SBNZ projekat</description>
+
+    <modules>
+        <module>model</module>
+        <module>kjar</module>
+        <module>service</module>
+    </modules>
+
+    <properties>
+        <java.version>11</java.version>
+        <drools.version>7.49.0.Final</drools.version>
+        <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+    </properties>
+</project>

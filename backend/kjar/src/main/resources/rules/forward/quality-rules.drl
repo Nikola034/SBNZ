@@ -1,0 +1,97 @@
+package rules.forward;
+
+import com.ftn.sbnz.model.events.SensorReading;
+import com.ftn.sbnz.model.events.DefectEvent;
+import com.ftn.sbnz.model.events.ExtruderTempTooHigh;
+import com.ftn.sbnz.model.events.ExtruderTempTooLow;
+import com.ftn.sbnz.model.events.FolijaPredebela;
+import com.ftn.sbnz.model.events.FolijaPretanka;
+import com.ftn.sbnz.model.events.BadSealDetected;
+import com.ftn.sbnz.model.facts.ProductContext;
+import com.ftn.sbnz.model.facts.ContextConfig;
+import com.ftn.sbnz.model.facts.Action;
+import com.ftn.sbnz.model.enums.ActionType;
+import com.ftn.sbnz.model.enums.DefectType;
+
+// Pravilo: temp ekstrudera previsoka -> smanji grejanje + obavesti + dispatch ExtruderTempTooHigh
+rule "Quality - Ekstruder temperatura previsoka"
+    when
+        $ctx: ProductContext(active == true, $cfg: config != null)
+        $r: SensorReading(paramName == "temp_extruder_zona",
+                          value > $cfg.maxTempExtruderZona,
+                          $m: machineId, $z: zona)
+        not (ExtruderTempTooHigh(machineId == $m, zona == $z))
+    then
+        System.out.println("[FW] Ekstruder temp previsoka: machine=" + $m + " zona=" + $z + " val=" + $r.getValue());
+        insert(new Action(ActionType.REDUCE_HEATING,
+                "Smanji grejanje ekstrudera (zona " + $z + ")", $m, $z));
+        insert(new Action(ActionType.INFORM_USER,
+                "Temperatura ekstrudera previsoka u kontekstu " + $ctx.getName(), $m, $z));
+        insert(new ExtruderTempTooHigh($m, $z));
+end
+
+// Pravilo: temp ekstrudera preniska
+rule "Quality - Ekstruder temperatura preniska"
+    when
+        $ctx: ProductContext(active == true, $cfg: config != null)
+        $r: SensorReading(paramName == "temp_extruder_zona",
+                          value < $cfg.minTempExtruderZona,
+                          $m: machineId, $z: zona)
+        not (ExtruderTempTooLow(machineId == $m, zona == $z))
+    then
+        System.out.println("[FW] Ekstruder temp preniska: machine=" + $m + " zona=" + $z + " val=" + $r.getValue());
+        insert(new Action(ActionType.INCREASE_HEATING,
+                "Povecaj grejanje ekstrudera (zona " + $z + ")", $m, $z));
+        insert(new Action(ActionType.INFORM_USER,
+                "Temperatura ekstrudera preniska u kontekstu " + $ctx.getName(), $m, $z));
+        insert(new ExtruderTempTooLow($m, $z));
+end
+
+// Pravilo: debljina folije prevelika -> smanji brzinu
+rule "Quality - Folija predebela"
+    when
+        $ctx: ProductContext(active == true, $cfg: config != null)
+        $r: SensorReading(paramName == "debljina_folije",
+                          value > $cfg.maxDebljinaFolije,
+                          $m: machineId)
+        not (FolijaPredebela(machineId == $m))
+    then
+        System.out.println("[FW] Folija predebela: machine=" + $m + " val=" + $r.getValue());
+        insert(new Action(ActionType.REDUCE_EXTRUDER_SPEED,
+                "Smanji brzinu ekstrudera - folija predebela", $m, 0));
+        insert(new Action(ActionType.INFORM_USER,
+                "Folija predebela u kontekstu " + $ctx.getName(), $m, 0));
+        insert(new FolijaPredebela($m));
+end
+
+// Pravilo: debljina folije premala -> povecaj brzinu
+rule "Quality - Folija pretanka"
+    when
+        $ctx: ProductContext(active == true, $cfg: config != null)
+        $r: SensorReading(paramName == "debljina_folije",
+                          value < $cfg.minDebljinaFolije,
+                          $m: machineId)
+        not (FolijaPretanka(machineId == $m))
+    then
+        System.out.println("[FW] Folija pretanka: machine=" + $m + " val=" + $r.getValue());
+        insert(new Action(ActionType.INCREASE_EXTRUDER_SPEED,
+                "Povecaj brzinu ekstrudera - folija pretanka", $m, 0));
+        insert(new Action(ActionType.INFORM_USER,
+                "Folija pretanka u kontekstu " + $ctx.getName(), $m, 0));
+        insert(new FolijaPretanka($m));
+end
+
+// Pravilo: detektovan los var -> zaustavi masinu
+rule "Quality - Los var (BAD_SEAL) - zaustavi masinu"
+    when
+        $ctx: ProductContext(active == true)
+        $d: DefectEvent(type == DefectType.BAD_SEAL, $m: machineId)
+        not (BadSealDetected(machineId == $m))
+    then
+        System.out.println("[FW] BadSeal detektovan na masini " + $m);
+        insert(new Action(ActionType.STOP_MACHINE,
+                "Detektovan los var - zaustavi masinu", $m, 0));
+        insert(new Action(ActionType.INFORM_USER,
+                "BadSeal detektovan na masini " + $m, $m, 0));
+        insert(new BadSealDetected($m));
+end

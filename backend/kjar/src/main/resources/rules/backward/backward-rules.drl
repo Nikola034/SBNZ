@@ -1,0 +1,35 @@
+package rules.backward;
+
+import com.ftn.sbnz.model.facts.ValueAggregated;
+import com.ftn.sbnz.model.facts.AggregateData;
+
+// Funkcija koja vraca nizu rezoluciju (sledeci nivo dole u stablu agregacija).
+// 24h -> 8h -> 1h -> 30min -> 15min -> 5min
+function String getLowerResolution(String r) {
+    if ("24h".equals(r))   return "8h";
+    if ("8h".equals(r))    return "1h";
+    if ("1h".equals(r))    return "30min";
+    if ("30min".equals(r)) return "15min";
+    if ("15min".equals(r)) return "5min";
+    return null;
+}
+
+// Rekurzivni query: pronalazi 5min agregaciju (list u stablu) gde je average vrednost > prag,
+// rekurzivno suzavajuci pretragu kroz nivoe rezolucije od grubljeg ka finijem.
+//
+// Bazni slucaj: ValueAggregated rezolucije 5min sa average > prag.
+// Rekurzivni slucaj: postoji parent ValueAggregated u datoj rezoluciji koji je iznad praga,
+//                    spusti se na nizu rezoluciju kroz njegov vremenski okvir.
+query findAnomalyPeriod(String pname, String reso, double thr)
+    // bazni slucaj: list (5min)
+    ValueAggregated(paramName == pname, resolution == "5min",
+                    aggregate.average > thr)
+    or
+    (
+        // rekurzivni slucaj
+        $parent: ValueAggregated(paramName == pname, resolution == reso,
+                                 aggregate.average > thr)
+        and
+        findAnomalyPeriod(pname, getLowerResolution(reso), thr;)
+    )
+end

@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<kmodule xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns="http://jboss.org/kie/6.0.0/kmodule">
+
+    <!-- Glavna baza znanja: stream mode (CEP), sadrzi forward, cep i backward pravila -->
+    <kbase name="mainKbase" eventProcessingMode="stream" packages="rules.forward,rules.cep,rules.backward">
+        <ksession name="mainKsession" clockType="pseudo" default="true"/>
+        <ksession name="mainKsessionRealtime" clockType="realtime"/>
+    </kbase>
+
+</kmodule>

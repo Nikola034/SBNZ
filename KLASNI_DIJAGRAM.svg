@@ -1,0 +1,596 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1700 1500"
+     font-family="'Segoe UI', Arial, sans-serif" font-size="11">
+
+  <defs>
+    <!-- Strelica za nasleđivanje (prazna trougao) -->
+    <marker id="inheritance" markerWidth="14" markerHeight="14" refX="13" refY="7"
+            orient="auto" markerUnits="strokeWidth">
+      <polygon points="0,0 0,14 13,7" fill="white" stroke="#333" stroke-width="1.5"/>
+    </marker>
+    <!-- Strelica za kompoziciju (puni romb) -->
+    <marker id="composition" markerWidth="16" markerHeight="10" refX="0" refY="5"
+            orient="auto" markerUnits="strokeWidth">
+      <polygon points="0,5 8,0 16,5 8,10" fill="#333"/>
+    </marker>
+    <!-- Strelica za agregaciju (prazni romb) -->
+    <marker id="aggregation" markerWidth="16" markerHeight="10" refX="0" refY="5"
+            orient="auto" markerUnits="strokeWidth">
+      <polygon points="0,5 8,0 16,5 8,10" fill="white" stroke="#333" stroke-width="1"/>
+    </marker>
+    <!-- Strelica za zavisnost / korišćenje (otvorena strelica) -->
+    <marker id="dependency" markerWidth="12" markerHeight="12" refX="11" refY="6"
+            orient="auto" markerUnits="strokeWidth">
+      <polyline points="0,0 11,6 0,12" fill="none" stroke="#666" stroke-width="1.5"/>
+    </marker>
+  </defs>
+
+  <style>
+    .title { font-size: 22px; font-weight: bold; fill: #1a1a1a; }
+    .subtitle { font-size: 13px; fill: #555; }
+    .legend-text { font-size: 11px; fill: #333; }
+
+    .cls { fill: white; stroke: #2c3e50; stroke-width: 1.5; }
+    .cls-header-event { fill: #fff3e0; stroke: #e65100; }
+    .cls-header-chain { fill: #fce4ec; stroke: #ad1457; }
+    .cls-header-fact { fill: #e3f2fd; stroke: #1565c0; }
+    .cls-header-enum { fill: #fff9c4; stroke: #f9a825; }
+    .cls-header-tpl { fill: #e8f5e9; stroke: #2e7d32; }
+    .cls-header-abstract { fill: #f3e5f5; stroke: #6a1b9a; }
+
+    .cls-name { font-weight: bold; font-size: 12px; fill: #1a1a1a; text-anchor: middle; }
+    .cls-stereo { font-size: 9px; font-style: italic; fill: #555; text-anchor: middle; }
+    .field { font-size: 10px; fill: #222; font-family: 'Consolas', monospace; }
+    .enum-val { font-size: 10px; fill: #444; font-family: 'Consolas', monospace; }
+
+    .rel-inherit { stroke: #333; stroke-width: 1.5; fill: none; }
+    .rel-compose { stroke: #333; stroke-width: 1.5; fill: none; }
+    .rel-dep { stroke: #888; stroke-width: 1; stroke-dasharray: 5,3; fill: none; }
+    .rel-label { font-size: 10px; fill: #555; font-style: italic; }
+
+    .group-box { fill: none; stroke: #bbb; stroke-width: 1; stroke-dasharray: 8,4; }
+    .group-label { font-size: 12px; font-weight: bold; fill: #555; }
+  </style>
+
+  <!-- ====================== NASLOV ====================== -->
+  <text x="850" y="32" class="title" text-anchor="middle">
+    SBNZ — Klasni dijagram (model + facts + events)
+  </text>
+  <text x="850" y="52" class="subtitle" text-anchor="middle">
+    Lekso-Plast · Automatizovana proizvodnja kesa i džakova
+  </text>
+
+  <!-- ====================== LEGENDA ====================== -->
+  <g transform="translate(20, 70)">
+    <rect width="320" height="100" fill="#fafafa" stroke="#ccc" stroke-width="1" rx="4"/>
+    <text x="10" y="18" class="group-label">Legenda</text>
+
+    <rect x="10" y="28" width="14" height="10" class="cls cls-header-event"/>
+    <text x="30" y="37" class="legend-text">«event» — Drools event (@Role(EVENT))</text>
+
+    <rect x="10" y="42" width="14" height="10" class="cls cls-header-chain"/>
+    <text x="30" y="51" class="legend-text">chain event — marker iz forward/CEP pravila</text>
+
+    <rect x="10" y="56" width="14" height="10" class="cls cls-header-fact"/>
+    <text x="30" y="65" class="legend-text">«fact» — obični Drools fact</text>
+
+    <rect x="10" y="70" width="14" height="10" class="cls cls-header-enum"/>
+    <text x="30" y="79" class="legend-text">«enumeration»</text>
+
+    <rect x="10" y="84" width="14" height="10" class="cls cls-header-tpl"/>
+    <text x="30" y="93" class="legend-text">template DTO</text>
+  </g>
+
+  <!-- ====================== STRELICE LEGENDA ====================== -->
+  <g transform="translate(350, 70)">
+    <rect width="320" height="100" fill="#fafafa" stroke="#ccc" stroke-width="1" rx="4"/>
+    <text x="10" y="18" class="group-label">Veze</text>
+
+    <line x1="15" y1="35" x2="65" y2="35" class="rel-inherit" marker-end="url(#inheritance)"/>
+    <text x="80" y="39" class="legend-text">nasleđuje (extends)</text>
+
+    <line x1="15" y1="55" x2="65" y2="55" class="rel-compose" marker-start="url(#composition)"/>
+    <text x="80" y="59" class="legend-text">kompozicija (sadrži)</text>
+
+    <line x1="15" y1="75" x2="65" y2="75" class="rel-compose" marker-start="url(#aggregation)"/>
+    <text x="80" y="79" class="legend-text">agregacija (reference)</text>
+
+    <line x1="15" y1="95" x2="65" y2="95" class="rel-dep" marker-end="url(#dependency)"/>
+    <text x="80" y="99" class="legend-text">koristi tip (dependency)</text>
+  </g>
+
+  <!-- =================================================================== -->
+  <!-- =================== ENUMS ROW (TOP) ============================== -->
+  <!-- =================================================================== -->
+  <g transform="translate(700, 80)">
+    <text x="-10" y="0" class="group-label" text-anchor="end"></text>
+
+    <!-- ActionType -->
+    <g transform="translate(0, 0)">
+      <rect width="200" height="226" class="cls"/>
+      <rect width="200" height="36" class="cls cls-header-enum"/>
+      <text x="100" y="14" class="cls-stereo">«enumeration»</text>
+      <text x="100" y="28" class="cls-name">ActionType</text>
+      <line x1="0" y1="36" x2="200" y2="36" stroke="#333"/>
+      <text x="10" y="50" class="enum-val">REDUCE_HEATING</text>
+      <text x="10" y="63" class="enum-val">INCREASE_HEATING</text>
+      <text x="10" y="76" class="enum-val">REDUCE_EXTRUDER_SPEED</text>
+      <text x="10" y="89" class="enum-val">INCREASE_EXTRUDER_SPEED</text>
+      <text x="10" y="102" class="enum-val">STOP_MACHINE</text>
+      <text x="10" y="115" class="enum-val">STOP_EXTRUDER</text>
+      <text x="10" y="128" class="enum-val">STOP_CONFECTION_MACHINE</text>
+      <text x="10" y="141" class="enum-val">EMERGENCY_STOP</text>
+      <text x="10" y="154" class="enum-val">INFORM_USER</text>
+      <text x="10" y="167" class="enum-val">ALARM_USER</text>
+      <text x="10" y="180" class="enum-val">INFORM_MANAGER</text>
+      <text x="10" y="193" class="enum-val">GENERATE_ORDER_REQUEST</text>
+      <text x="10" y="206" class="enum-val">SUGGEST_MAINTENANCE</text>
+    </g>
+
+    <!-- MachineType -->
+    <g transform="translate(220, 0)">
+      <rect width="220" height="128" class="cls"/>
+      <rect width="220" height="36" class="cls cls-header-enum"/>
+      <text x="110" y="14" class="cls-stereo">«enumeration»</text>
+      <text x="110" y="28" class="cls-name">MachineType</text>
+      <line x1="0" y1="36" x2="220" y2="36" stroke="#333"/>
+      <text x="10" y="50" class="enum-val">EXTRUDER</text>
+      <text x="10" y="63" class="enum-val">ROLOVANJE_DZAKOVA_ZA_SMECE</text>
+      <text x="10" y="76" class="enum-val">TREGER_KESE</text>
+      <text x="10" y="89" class="enum-val">OBICNI_DZAKOVI</text>
+      <text x="10" y="102" class="enum-val">KESE_ZA_ZAMRZIVAC</text>
+    </g>
+
+    <!-- MachineStatus -->
+    <g transform="translate(460, 0)">
+      <rect width="160" height="110" class="cls"/>
+      <rect width="160" height="36" class="cls cls-header-enum"/>
+      <text x="80" y="14" class="cls-stereo">«enumeration»</text>
+      <text x="80" y="28" class="cls-name">MachineStatus</text>
+      <line x1="0" y1="36" x2="160" y2="36" stroke="#333"/>
+      <text x="10" y="50" class="enum-val">ON</text>
+      <text x="10" y="63" class="enum-val">OFF</text>
+      <text x="10" y="76" class="enum-val">ERROR</text>
+      <text x="10" y="89" class="enum-val">MAINTENANCE</text>
+    </g>
+
+    <!-- DefectType -->
+    <g transform="translate(640, 0)">
+      <rect width="160" height="110" class="cls"/>
+      <rect width="160" height="36" class="cls cls-header-enum"/>
+      <text x="80" y="14" class="cls-stereo">«enumeration»</text>
+      <text x="80" y="28" class="cls-name">DefectType</text>
+      <line x1="0" y1="36" x2="160" y2="36" stroke="#333"/>
+      <text x="10" y="50" class="enum-val">BAD_SEAL</text>
+      <text x="10" y="63" class="enum-val">BAD_THICKNESS</text>
+      <text x="10" y="76" class="enum-val">BAD_DIMENSION</text>
+      <text x="10" y="89" class="enum-val">BAD_COLOR</text>
+    </g>
+  </g>
+
+  <!-- =================================================================== -->
+  <!-- ======== INPUT EVENTS (LEVO) ===================================== -->
+  <!-- =================================================================== -->
+
+  <text x="20" y="370" class="group-label">Ulazni event-i</text>
+
+  <!-- SensorReading -->
+  <g transform="translate(20, 380)">
+    <rect width="240" height="160" class="cls"/>
+    <rect width="240" height="40" class="cls cls-header-event"/>
+    <text x="120" y="16" class="cls-stereo">«event»  @Expires("25h")</text>
+    <text x="120" y="32" class="cls-name">SensorReading</text>
+    <line x1="0" y1="40" x2="240" y2="40" stroke="#333"/>
+    <text x="10" y="56" class="field">- timestamp: Date  @Timestamp</text>
+    <text x="10" y="72" class="field">- machineId: Long</text>
+    <text x="10" y="88" class="field">- paramName: String</text>
+    <text x="10" y="104" class="field">- value: double</text>
+    <text x="10" y="120" class="field">- zona: int</text>
+    <text x="10" y="142" class="field" font-style="italic" fill="#666">temp_extruder_zona,</text>
+    <text x="10" y="155" class="field" font-style="italic" fill="#666">debljina_folije, vibracije, ...</text>
+  </g>
+
+  <!-- DefectEvent -->
+  <g transform="translate(20, 560)">
+    <rect width="240" height="100" class="cls"/>
+    <rect width="240" height="40" class="cls cls-header-event"/>
+    <text x="120" y="16" class="cls-stereo">«event»  @Expires("1h")</text>
+    <text x="120" y="32" class="cls-name">DefectEvent</text>
+    <line x1="0" y1="40" x2="240" y2="40" stroke="#333"/>
+    <text x="10" y="56" class="field">- timestamp: Date  @Timestamp</text>
+    <text x="10" y="72" class="field">- machineId: Long</text>
+    <text x="10" y="88" class="field">- type: DefectType</text>
+  </g>
+
+  <!-- ProductionEvent -->
+  <g transform="translate(20, 680)">
+    <rect width="240" height="84" class="cls"/>
+    <rect width="240" height="40" class="cls cls-header-event"/>
+    <text x="120" y="16" class="cls-stereo">«event»  @Expires("1h")</text>
+    <text x="120" y="32" class="cls-name">ProductionEvent</text>
+    <line x1="0" y1="40" x2="240" y2="40" stroke="#333"/>
+    <text x="10" y="56" class="field">- timestamp: Date  @Timestamp</text>
+    <text x="10" y="72" class="field">- machineId: Long</text>
+  </g>
+
+  <!-- =================================================================== -->
+  <!-- ======== ABSTRACT CHAIN EVENT + 12 SUBCLASSES (CENTRAL) =========== -->
+  <!-- =================================================================== -->
+
+  <text x="320" y="370" class="group-label">Chain event-i (marker fact-ovi)</text>
+
+  <!-- Abstract ChainEvent -->
+  <g transform="translate(320, 380)">
+    <rect width="240" height="100" class="cls"/>
+    <rect width="240" height="40" class="cls cls-header-abstract"/>
+    <text x="120" y="16" class="cls-stereo">«abstract event»  @Expires("1h")</text>
+    <text x="120" y="32" class="cls-name" font-style="italic">ChainEvent</text>
+    <line x1="0" y1="40" x2="240" y2="40" stroke="#333"/>
+    <text x="10" y="56" class="field"># timestamp: Date  @Timestamp</text>
+    <text x="10" y="72" class="field"># machineId: Long</text>
+    <text x="10" y="88" class="field">+ getClass().getSimpleName()</text>
+  </g>
+
+  <!-- Block sa 12 podklasa - collapsed boks -->
+  <g transform="translate(320, 500)">
+    <rect width="240" height="320" class="cls"/>
+    <rect width="240" height="40" class="cls cls-header-chain"/>
+    <text x="120" y="16" class="cls-stereo">12 podklasa od ChainEvent</text>
+    <text x="120" y="32" class="cls-name">extends ChainEvent</text>
+    <line x1="0" y1="40" x2="240" y2="40" stroke="#333"/>
+
+    <text x="10" y="56" class="field" font-weight="bold" fill="#1565c0">QUALITY:</text>
+    <text x="10" y="72" class="field">- ExtruderTempTooHigh (+ zona)</text>
+    <text x="10" y="88" class="field">- ExtruderTempTooLow (+ zona)</text>
+    <text x="10" y="104" class="field">- FolijaPredebela</text>
+    <text x="10" y="120" class="field">- FolijaPretanka</text>
+    <text x="10" y="136" class="field">- BadSealDetected</text>
+
+    <text x="10" y="160" class="field" font-weight="bold" fill="#1565c0">CHAIN:</text>
+    <text x="10" y="176" class="field">- GranulatLow (+ level)</text>
+    <text x="10" y="192" class="field">- GranulatCritical</text>
+    <text x="10" y="208" class="field">- ExtruderStopped</text>
+    <text x="10" y="224" class="field">- ProductionLineStopped</text>
+
+    <text x="10" y="248" class="field" font-weight="bold" fill="#1565c0">MAINTENANCE:</text>
+    <text x="10" y="264" class="field">- ExcessiveVibration</text>
+    <text x="10" y="280" class="field">- MaintenanceDue</text>
+    <text x="10" y="296" class="field">- CriticalFailure</text>
+
+    <text x="10" y="316" class="field" font-style="italic" fill="#666">(+ SkartTrendRising desno)</text>
+  </g>
+
+  <!-- CEP eventi - SkartAggregate5min i SkartTrendRising -->
+  <text x="620" y="370" class="group-label">CEP event-i (Tab 2)</text>
+
+  <g transform="translate(620, 380)">
+    <rect width="240" height="120" class="cls"/>
+    <rect width="240" height="40" class="cls cls-header-event"/>
+    <text x="120" y="16" class="cls-stereo">«event»  @Expires("1h")</text>
+    <text x="120" y="32" class="cls-name">SkartAggregate5min</text>
+    <line x1="0" y1="40" x2="240" y2="40" stroke="#333"/>
+    <text x="10" y="56" class="field">- timestamp: Date  @Timestamp</text>
+    <text x="10" y="72" class="field">- machineId: Long</text>
+    <text x="10" y="88" class="field">- procenat: double</text>
+    <text x="10" y="104" class="field">- defectCount: long</text>
+  </g>
+
+  <g transform="translate(620, 520)">
+    <rect width="240" height="100" class="cls"/>
+    <rect width="240" height="40" class="cls cls-header-chain"/>
+    <text x="120" y="16" class="cls-stereo">«event» extends ChainEvent</text>
+    <text x="120" y="32" class="cls-name">SkartTrendRising</text>
+    <line x1="0" y1="40" x2="240" y2="40" stroke="#333"/>
+    <text x="10" y="56" class="field"># timestamp: Date</text>
+    <text x="10" y="72" class="field"># machineId: Long</text>
+    <text x="10" y="88" class="field" font-style="italic" fill="#666">(samo marker)</text>
+  </g>
+
+  <!-- =================================================================== -->
+  <!-- ======== FACTS (DESNO) =========================================== -->
+  <!-- =================================================================== -->
+
+  <text x="920" y="370" class="group-label">Fact-ovi (radna memorija)</text>
+
+  <!-- Machine -->
+  <g transform="translate(920, 380)">
+    <rect width="240" height="180" class="cls"/>
+    <rect width="240" height="40" class="cls cls-header-fact"/>
+    <text x="120" y="16" class="cls-stereo">«fact»</text>
+    <text x="120" y="32" class="cls-name">Machine</text>
+    <line x1="0" y1="40" x2="240" y2="40" stroke="#333"/>
+    <text x="10" y="56" class="field">- id: Long</text>
+    <text x="10" y="72" class="field">- name: String</text>
+    <text x="10" y="88" class="field">- type: MachineType</text>
+    <text x="10" y="104" class="field">- status: MachineStatus</text>
+    <text x="10" y="120" class="field">- radnaSati: double</text>
+    <text x="10" y="136" class="field">- confectionMachine: boolean</text>
+    <text x="10" y="152" class="field">- extruderId: Long (FK)</text>
+  </g>
+
+  <!-- ProductContext -->
+  <g transform="translate(920, 580)">
+    <rect width="240" height="100" class="cls"/>
+    <rect width="240" height="40" class="cls cls-header-fact"/>
+    <text x="120" y="16" class="cls-stereo">«fact»</text>
+    <text x="120" y="32" class="cls-name">ProductContext</text>
+    <line x1="0" y1="40" x2="240" y2="40" stroke="#333"/>
+    <text x="10" y="56" class="field">- name: String</text>
+    <text x="10" y="72" class="field">- active: boolean</text>
+    <text x="10" y="88" class="field">- config: ContextConfig</text>
+  </g>
+
+  <!-- ContextConfig -->
+  <g transform="translate(1220, 380)">
+    <rect width="260" height="430" class="cls"/>
+    <rect width="260" height="40" class="cls cls-header-fact"/>
+    <text x="130" y="16" class="cls-stereo">«fact»  (pragovi konteksta)</text>
+    <text x="130" y="32" class="cls-name">ContextConfig</text>
+    <line x1="0" y1="40" x2="260" y2="40" stroke="#333"/>
+    <text x="10" y="56" class="field">- minTempExtruderZona: double</text>
+    <text x="10" y="72" class="field">- maxTempExtruderZona: double</text>
+    <text x="10" y="88" class="field">- minDebljinaFolije: double</text>
+    <text x="10" y="104" class="field">- maxDebljinaFolije: double</text>
+    <text x="10" y="120" class="field">- minTempZavarivanja: double</text>
+    <text x="10" y="136" class="field">- maxTempZavarivanja: double</text>
+    <text x="10" y="152" class="field">- minBrzinaKonfekcije: double</text>
+    <text x="10" y="168" class="field">- maxBrzinaKonfekcije: double</text>
+    <text x="10" y="184" class="field">- minNivoGranulat: double</text>
+    <text x="10" y="200" class="field">- minBojaPct: double</text>
+    <text x="10" y="216" class="field">- maxBojaPct: double</text>
+    <text x="10" y="232" class="field">- aditivTip: String</text>
+    <text x="10" y="248" class="field">- minAditivPct: double</text>
+    <text x="10" y="264" class="field">- maxAditivPct: double</text>
+    <text x="10" y="280" class="field">- maxRadniSatiServis: double</text>
+    <text x="10" y="296" class="field">- maxVibracije: double</text>
+    <text x="10" y="312" class="field">- maxTempLezajeva: double</text>
+    <text x="10" y="328" class="field">- maxSkartProcenat: double</text>
+    <line x1="0" y1="340" x2="260" y2="340" stroke="#aaa"/>
+    <text x="10" y="356" class="field" font-weight="bold">factory metode:</text>
+    <text x="10" y="372" class="field">+ tregerKese(): ContextConfig</text>
+    <text x="10" y="388" class="field">+ dzakoviZaSmece(), obicniDzakovi()</text>
+    <text x="10" y="404" class="field">+ keseZaZamrzivac(), eco()</text>
+    <text x="10" y="420" class="field">+ odrzavanje()</text>
+  </g>
+
+  <!-- =================================================================== -->
+  <!-- ======== AKCIJE I AGREGACIJE (DONJE) ============================== -->
+  <!-- =================================================================== -->
+
+  <text x="20" y="870" class="group-label">Izlazi (akcije sistema)</text>
+
+  <!-- Action -->
+  <g transform="translate(20, 880)">
+    <rect width="280" height="160" class="cls"/>
+    <rect width="280" height="40" class="cls cls-header-fact"/>
+    <text x="140" y="16" class="cls-stereo">«fact»  generiše ga svako pravilo</text>
+    <text x="140" y="32" class="cls-name">Action</text>
+    <line x1="0" y1="40" x2="280" y2="40" stroke="#333"/>
+    <text x="10" y="56" class="field">- type: ActionType</text>
+    <text x="10" y="72" class="field">- message: String</text>
+    <text x="10" y="88" class="field">- timestamp: Date</text>
+    <text x="10" y="104" class="field">- machineId: Long</text>
+    <text x="10" y="120" class="field">- zona: int</text>
+    <line x1="0" y1="130" x2="280" y2="130" stroke="#aaa"/>
+    <text x="10" y="146" class="field" font-style="italic" fill="#666">+ toString(): String</text>
+  </g>
+
+  <!-- =================================================================== -->
+  <!-- ======== BACKWARD: ValueAggregated + AggregateData (DONJE-CENTAR) -->
+  <!-- =================================================================== -->
+
+  <text x="350" y="870" class="group-label">Backward chaining — agregati (Tab 3)</text>
+
+  <!-- ValueAggregated -->
+  <g transform="translate(350, 880)">
+    <rect width="280" height="170" class="cls"/>
+    <rect width="280" height="40" class="cls cls-header-fact"/>
+    <text x="140" y="16" class="cls-stereo">«fact»  ulaz u rekurzivni query</text>
+    <text x="140" y="32" class="cls-name">ValueAggregated</text>
+    <line x1="0" y1="40" x2="280" y2="40" stroke="#333"/>
+    <text x="10" y="56" class="field">- paramName: String</text>
+    <text x="10" y="72" class="field">- resolution: String</text>
+    <text x="10" y="88" class="field" font-style="italic" fill="#666">  "5min"|"15min"|"30min"|"1h"|"8h"|"24h"</text>
+    <text x="10" y="104" class="field">- startTime: Date</text>
+    <text x="10" y="120" class="field">- endTime: Date</text>
+    <text x="10" y="136" class="field">- aggregate: AggregateData</text>
+    <text x="10" y="152" class="field">- machineId: Long</text>
+  </g>
+
+  <!-- AggregateData -->
+  <g transform="translate(680, 880)">
+    <rect width="220" height="160" class="cls"/>
+    <rect width="220" height="40" class="cls cls-header-fact"/>
+    <text x="110" y="16" class="cls-stereo">«value object»</text>
+    <text x="110" y="32" class="cls-name">AggregateData</text>
+    <line x1="0" y1="40" x2="220" y2="40" stroke="#333"/>
+    <text x="10" y="56" class="field">- sum: double</text>
+    <text x="10" y="72" class="field">- average: double</text>
+    <text x="10" y="88" class="field">- min: double</text>
+    <text x="10" y="104" class="field">- max: double</text>
+    <text x="10" y="120" class="field">- count: long</text>
+    <text x="10" y="142" class="field" font-style="italic" fill="#666">  query: aggregate.average</text>
+  </g>
+
+  <!-- =================================================================== -->
+  <!-- ======== TEMPLATE MODEL (DONJE-DESNO) ============================ -->
+  <!-- =================================================================== -->
+
+  <text x="950" y="870" class="group-label">Template (Tab 4)</text>
+
+  <g transform="translate(950, 880)">
+    <rect width="280" height="200" class="cls"/>
+    <rect width="280" height="40" class="cls cls-header-tpl"/>
+    <text x="140" y="16" class="cls-stereo">DTO za ObjectDataCompiler</text>
+    <text x="140" y="32" class="cls-name">ProductTemplateModel</text>
+    <line x1="0" y1="40" x2="280" y2="40" stroke="#333"/>
+    <text x="10" y="56" class="field">- contextName: String</text>
+    <text x="10" y="72" class="field">- minTemp: double</text>
+    <text x="10" y="88" class="field">- maxTemp: double</text>
+    <text x="10" y="104" class="field">- minDebljina: double</text>
+    <text x="10" y="120" class="field">- maxDebljina: double</text>
+    <text x="10" y="136" class="field">- bojaPct: double</text>
+    <text x="10" y="152" class="field">- aditivTip: String</text>
+    <text x="10" y="168" class="field">- aditivPct: double</text>
+    <text x="10" y="186" class="field" font-style="italic" fill="#666">popunjava @{...} u .drt šablonu</text>
+  </g>
+
+  <!-- =================================================================== -->
+  <!-- ======== SERVISI (DOLE) =========================================== -->
+  <!-- =================================================================== -->
+
+  <text x="20" y="1110" class="group-label">Spring servisi (orkestracija)</text>
+
+  <g transform="translate(20, 1120)">
+    <rect width="320" height="200" class="cls" fill="#f5f5f5"/>
+    <rect width="320" height="40" class="cls" fill="#e0e0e0"/>
+    <text x="160" y="16" class="cls-stereo">«@Service»</text>
+    <text x="160" y="32" class="cls-name">ProductionSessionService</text>
+    <line x1="0" y1="40" x2="320" y2="40" stroke="#333"/>
+    <text x="10" y="56" class="field">- kieSession: KieSession  (dugoživeća)</text>
+    <text x="10" y="72" class="field">- contextHandles, machineFactHandles</text>
+    <line x1="0" y1="84" x2="320" y2="84" stroke="#aaa"/>
+    <text x="10" y="100" class="field">+ init() @PostConstruct</text>
+    <text x="10" y="116" class="field">+ reset() / clearActions()</text>
+    <text x="10" y="132" class="field">+ activateContext(name, config)</text>
+    <text x="10" y="148" class="field">+ insertSensorReading(r): int</text>
+    <text x="10" y="164" class="field">+ insertDefect(d) / insertProductionEvent</text>
+    <text x="10" y="180" class="field">+ advancePseudoClock(amount, unit)</text>
+    <text x="10" y="196" class="field">+ getActions(): List&lt;Action&gt;</text>
+  </g>
+
+  <g transform="translate(360, 1120)">
+    <rect width="280" height="200" class="cls" fill="#f5f5f5"/>
+    <rect width="280" height="40" class="cls" fill="#e0e0e0"/>
+    <text x="140" y="16" class="cls-stereo">«@Service»</text>
+    <text x="140" y="32" class="cls-name">BackwardChainingService</text>
+    <line x1="0" y1="40" x2="280" y2="40" stroke="#333"/>
+    <text x="10" y="56" class="field">- kieContainer: KieContainer</text>
+    <line x1="0" y1="66" x2="280" y2="66" stroke="#aaa"/>
+    <text x="10" y="82" class="field">+ findAnomalyPeriod(param, threshold,</text>
+    <text x="10" y="96" class="field">                offsetMin): BackwardResult</text>
+    <text x="10" y="114" class="field" font-style="italic" fill="#666">— gradi 460-čvor stablo agregacija</text>
+    <text x="10" y="128" class="field" font-style="italic" fill="#666">— poziva ks.getQueryResults("findAnomaly</text>
+    <text x="10" y="142" class="field" font-style="italic" fill="#666">     Period")</text>
+    <line x1="0" y1="154" x2="280" y2="154" stroke="#aaa"/>
+    <text x="10" y="170" class="field">- buildAggregationTree(...)</text>
+    <text x="10" y="186" class="field">- buildLevel(...)</text>
+  </g>
+
+  <g transform="translate(660, 1120)">
+    <rect width="280" height="200" class="cls" fill="#f5f5f5"/>
+    <rect width="280" height="40" class="cls" fill="#e0e0e0"/>
+    <text x="140" y="16" class="cls-stereo">«@Service»</text>
+    <text x="140" y="32" class="cls-name">TemplateRuleService</text>
+    <line x1="0" y1="40" x2="280" y2="40" stroke="#333"/>
+    <text x="10" y="56" class="field">- lastGeneratedDrl: String</text>
+    <text x="10" y="72" class="field">- savedTemplates: Map</text>
+    <line x1="0" y1="84" x2="280" y2="84" stroke="#aaa"/>
+    <text x="10" y="100" class="field">+ generateDrl(rows): String</text>
+    <text x="10" y="116" class="field" font-style="italic" fill="#666">— ObjectDataCompiler popunjava .drt</text>
+    <text x="10" y="134" class="field">+ applyTemplateAndDemo(rows, readings)</text>
+    <text x="10" y="150" class="field" font-style="italic" fill="#666">— KieHelper kompajlira DRL,</text>
+    <text x="10" y="164" class="field" font-style="italic" fill="#666">   kreira sveži KieSession,</text>
+    <text x="10" y="178" class="field" font-style="italic" fill="#666">   ubaci ProductContext + readings,</text>
+    <text x="10" y="192" class="field" font-style="italic" fill="#666">   vrati Action listu</text>
+  </g>
+
+  <g transform="translate(960, 1120)">
+    <rect width="280" height="200" class="cls" fill="#f5f5f5"/>
+    <rect width="280" height="40" class="cls" fill="#e0e0e0"/>
+    <text x="140" y="16" class="cls-stereo">«@SpringBootApplication»</text>
+    <text x="140" y="32" class="cls-name">ServiceApplication</text>
+    <line x1="0" y1="40" x2="280" y2="40" stroke="#333"/>
+    <text x="10" y="56" class="field">+ main(args)</text>
+    <line x1="0" y1="66" x2="280" y2="66" stroke="#aaa"/>
+    <text x="10" y="82" class="field">+ @Bean kieContainer(): KieContainer</text>
+    <text x="10" y="100" class="field" font-style="italic" fill="#666">— programski gradi KieFileSystem</text>
+    <text x="10" y="114" class="field" font-style="italic" fill="#666">— učita DRL-ove sa classpath-a</text>
+    <text x="10" y="128" class="field" font-style="italic" fill="#666">— buildAll + verify</text>
+    <text x="10" y="142" class="field" font-style="italic" fill="#666">— singleton bean za sve servise</text>
+    <line x1="0" y1="154" x2="280" y2="154" stroke="#aaa"/>
+    <text x="10" y="170" class="field" font-style="italic" fill="#666">razlog: Spring Boot fat-jar ne radi</text>
+    <text x="10" y="186" class="field" font-style="italic" fill="#666">sa getKieClasspathContainer()</text>
+  </g>
+
+  <g transform="translate(1260, 1120)">
+    <rect width="280" height="200" class="cls" fill="#f5f5f5"/>
+    <rect width="280" height="40" class="cls" fill="#e0e0e0"/>
+    <text x="140" y="16" class="cls-stereo">«REST controllers»</text>
+    <text x="140" y="32" class="cls-name">Controllers</text>
+    <line x1="0" y1="40" x2="280" y2="40" stroke="#333"/>
+    <text x="10" y="58" class="field" font-weight="bold">ProductionController</text>
+    <text x="10" y="74" class="field">  /api/production/{state,sensor,defect,...}</text>
+    <text x="10" y="98" class="field" font-weight="bold">BackwardController</text>
+    <text x="10" y="114" class="field">  /api/backward/find-anomaly</text>
+    <text x="10" y="138" class="field" font-weight="bold">TemplateController</text>
+    <text x="10" y="154" class="field">  /api/templates/{preview-drl,apply,save}</text>
+    <line x1="0" y1="166" x2="280" y2="166" stroke="#aaa"/>
+    <text x="10" y="182" class="field" font-style="italic" fill="#666">Tanki — delegiraju na @Service</text>
+  </g>
+
+  <!-- =================================================================== -->
+  <!-- ====================== VEZE (RELATIONSHIPS) ====================== -->
+  <!-- =================================================================== -->
+
+  <!-- 12 chain subclasses -> ChainEvent (inheritance) -->
+  <line x1="440" y1="500" x2="440" y2="480" class="rel-inherit" marker-end="url(#inheritance)"/>
+
+  <!-- SkartTrendRising -> ChainEvent (inheritance) -->
+  <path d="M 620 540 Q 580 540 580 480" class="rel-inherit" marker-end="url(#inheritance)" fill="none"/>
+
+  <!-- ProductContext composes ContextConfig -->
+  <line x1="1160" y1="617" x2="1220" y2="500" class="rel-compose" marker-start="url(#composition)"/>
+  <text x="1180" y="555" class="rel-label">config</text>
+
+  <!-- ValueAggregated composes AggregateData -->
+  <line x1="630" y1="1015" x2="680" y2="950" class="rel-compose" marker-start="url(#composition)"/>
+  <text x="640" y="990" class="rel-label">aggregate</text>
+
+  <!-- Action -> ActionType (dependency) -->
+  <path d="M 160 880 C 160 750 600 600 700 306" class="rel-dep" marker-end="url(#dependency)" fill="none"/>
+  <text x="240" y="780" class="rel-label">type</text>
+
+  <!-- Machine -> MachineType (dependency) -->
+  <path d="M 1040 380 C 1040 280 920 280 920 306" class="rel-dep" marker-end="url(#dependency)" fill="none"/>
+  <text x="970" y="340" class="rel-label">type</text>
+
+  <!-- Machine -> MachineStatus (dependency) -->
+  <path d="M 1100 380 C 1100 280 1160 280 1160 191" class="rel-dep" marker-end="url(#dependency)" fill="none"/>
+  <text x="1130" y="290" class="rel-label">status</text>
+
+  <!-- DefectEvent -> DefectType (dependency) -->
+  <path d="M 260 600 C 700 700 1340 600 1340 191" class="rel-dep" marker-end="url(#dependency)" fill="none"/>
+  <text x="1100" y="660" class="rel-label">type</text>
+
+  <!-- SkartAggregate5min -> CEP pravila stvaraju (informativno) -->
+
+  <!-- Service uses model classes (najbitnije) -->
+  <!-- ProductionSessionService -> Machine, ProductContext, Action, SensorReading -->
+  <path d="M 180 1120 C 180 1080 1020 700 1040 562" class="rel-dep" marker-end="url(#dependency)" fill="none" opacity="0.4"/>
+  <path d="M 180 1120 C 180 1080 1020 700 1040 760" class="rel-dep" marker-end="url(#dependency)" fill="none" opacity="0.4"/>
+  <path d="M 200 1120 C 200 1080 140 1040 140 1042" class="rel-dep" marker-end="url(#dependency)" fill="none" opacity="0.4"/>
+
+  <!-- BackwardChainingService -> ValueAggregated -->
+  <path d="M 500 1120 C 500 1080 480 1080 480 1052" class="rel-dep" marker-end="url(#dependency)" fill="none" opacity="0.6"/>
+  <text x="510" y="1090" class="rel-label" opacity="0.6">koristi</text>
+
+  <!-- TemplateRuleService -> ProductTemplateModel -->
+  <path d="M 850 1120 C 850 1080 1080 1080 1090 1082" class="rel-dep" marker-end="url(#dependency)" fill="none" opacity="0.6"/>
+  <text x="950" y="1100" class="rel-label" opacity="0.6">koristi</text>
+
+  <!-- ====================== NAPOMENA NA DNU ====================== -->
+  <text x="20" y="1370" class="group-label">Tok podataka kroz sistem</text>
+  <g transform="translate(20, 1380)">
+    <rect width="1520" height="100" fill="#fafafa" stroke="#ddd" stroke-width="1" rx="4"/>
+    <text x="10" y="20" class="field" font-weight="bold">FORWARD CHAINING (Tab 1):</text>
+    <text x="10" y="36" class="field">  UI form → POST /api/production/sensor → ProductionSessionService.insertSensorReading → KieSession.insert(SensorReading) → fireAllRules → pravila pucaju kaskadno → Action fact-ovi → vraćaju se UI-ju</text>
+
+    <text x="10" y="56" class="field" font-weight="bold">CEP (Tab 2):</text>
+    <text x="10" y="72" class="field">  UI petlja → 3 × (DefectEvent + ProductionEvent) + advance pseudo-clock 6min → CEP pravilo "Skart agregacija" insert SkartAggregate5min → posle 3 → "Rastući trend" puca → SUGGEST_MAINTENANCE Action</text>
+
+    <text x="10" y="92" class="field" font-weight="bold">BACKWARD (Tab 3):</text>
+    <text x="10" y="108" class="field">  UI form → POST /api/backward/find-anomaly → BackwardChainingService gradi 460 ValueAggregated → ks.getQueryResults("findAnomalyPeriod") → rekurzivno suzava 24h→8h→1h→30min→15min→5min</text>
+  </g>
+
+</svg>

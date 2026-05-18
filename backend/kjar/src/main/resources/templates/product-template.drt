@@ -1,0 +1,80 @@
+template header
+contextName
+minTemp
+maxTemp
+minDebljina
+maxDebljina
+bojaPct
+aditivTip
+aditivPct
+
+package rules.templates;
+
+import com.ftn.sbnz.model.events.SensorReading;
+import com.ftn.sbnz.model.facts.ProductContext;
+import com.ftn.sbnz.model.facts.Action;
+import com.ftn.sbnz.model.enums.ActionType;
+
+template "product-rules"
+
+rule "Template @{contextName} - Temperatura previsoka (row @{row.rowNumber})"
+no-loop true
+when
+    $ctx: ProductContext(active == true, name == "@{contextName}")
+    $r: SensorReading(paramName == "temp_extruder_zona",
+                      value > @{maxTemp},
+                      $m: machineId, $z: zona)
+then
+    System.out.println("[TPL @{contextName}] Temp previsoka: machine=" + $m + " zona=" + $z);
+    insert(new Action(ActionType.REDUCE_HEATING,
+            "Smanji grejanje (template @{contextName})", $m, $z));
+    insert(new Action(ActionType.INFORM_USER,
+            "Temperatura prekoracena za @{contextName}", $m, $z));
+end
+
+rule "Template @{contextName} - Temperatura preniska (row @{row.rowNumber})"
+no-loop true
+when
+    $ctx: ProductContext(active == true, name == "@{contextName}")
+    $r: SensorReading(paramName == "temp_extruder_zona",
+                      value < @{minTemp},
+                      $m: machineId, $z: zona)
+then
+    System.out.println("[TPL @{contextName}] Temp preniska: machine=" + $m + " zona=" + $z);
+    insert(new Action(ActionType.INCREASE_HEATING,
+            "Povecaj grejanje (template @{contextName})", $m, $z));
+    insert(new Action(ActionType.INFORM_USER,
+            "Temperatura preniska za @{contextName}", $m, $z));
+end
+
+rule "Template @{contextName} - Folija predebela (row @{row.rowNumber})"
+no-loop true
+when
+    $ctx: ProductContext(active == true, name == "@{contextName}")
+    $r: SensorReading(paramName == "debljina_folije",
+                      value > @{maxDebljina},
+                      $m: machineId)
+then
+    System.out.println("[TPL @{contextName}] Folija predebela: machine=" + $m);
+    insert(new Action(ActionType.REDUCE_EXTRUDER_SPEED,
+            "Smanji brzinu - folija predebela (template @{contextName})", $m, 0));
+    insert(new Action(ActionType.INFORM_USER,
+            "Debljina folije van granice za @{contextName}", $m, 0));
+end
+
+rule "Template @{contextName} - Folija pretanka (row @{row.rowNumber})"
+no-loop true
+when
+    $ctx: ProductContext(active == true, name == "@{contextName}")
+    $r: SensorReading(paramName == "debljina_folije",
+                      value < @{minDebljina},
+                      $m: machineId)
+then
+    System.out.println("[TPL @{contextName}] Folija pretanka: machine=" + $m);
+    insert(new Action(ActionType.INCREASE_EXTRUDER_SPEED,
+            "Povecaj brzinu - folija pretanka (template @{contextName})", $m, 0));
+    insert(new Action(ActionType.INFORM_USER,
+            "Debljina folije ispod granice za @{contextName}", $m, 0));
+end
+
+end template

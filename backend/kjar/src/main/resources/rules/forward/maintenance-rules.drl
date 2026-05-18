@@ -1,0 +1,58 @@
+package rules.forward;
+
+import com.ftn.sbnz.model.events.SensorReading;
+import com.ftn.sbnz.model.events.ExcessiveVibration;
+import com.ftn.sbnz.model.events.MaintenanceDue;
+import com.ftn.sbnz.model.events.CriticalFailure;
+import com.ftn.sbnz.model.events.ExtruderTempTooHigh;
+import com.ftn.sbnz.model.facts.ProductContext;
+import com.ftn.sbnz.model.facts.ContextConfig;
+import com.ftn.sbnz.model.facts.Machine;
+import com.ftn.sbnz.model.facts.Action;
+import com.ftn.sbnz.model.enums.ActionType;
+
+// Pravilo: radni sati prekoraceni -> servis potreban
+rule "Maintenance - Radni sati prekoraceni"
+    when
+        $ctx: ProductContext(active == true, $cfg: config != null)
+        $machine: Machine($m: id, radnaSati > $cfg.maxRadniSatiServis)
+        not (MaintenanceDue(machineId == $m))
+    then
+        System.out.println("[FW] Vreme za servis: masina=" + $m + " radniSati=" + $machine.getRadnaSati());
+        insert(new Action(ActionType.INFORM_USER,
+                "Masina " + $machine.getName() + " ima " + $machine.getRadnaSati()
+                    + " radnih sati - vreme za servis", $m, 0));
+        insert(new MaintenanceDue($m));
+end
+
+// Pravilo: vibracije prevelike -> stopMachine + alarm
+rule "Maintenance - Prekomerne vibracije"
+    when
+        $ctx: ProductContext(active == true, $cfg: config != null)
+        $r: SensorReading(paramName == "vibracije",
+                          value > $cfg.maxVibracije,
+                          $m: machineId)
+        not (ExcessiveVibration(machineId == $m))
+    then
+        System.out.println("[FW] Prekomerne vibracije na masini " + $m + " val=" + $r.getValue());
+        insert(new Action(ActionType.STOP_MACHINE,
+                "Zaustavi masinu zbog prekomernih vibracija", $m, 0));
+        insert(new Action(ActionType.ALARM_USER,
+                "ALARM: prekomerne vibracije na masini " + $m, $m, 0));
+        insert(new ExcessiveVibration($m));
+end
+
+// Pravilo: kombinacija ExtruderTempTooHigh + ExcessiveVibration -> kritican kvar
+rule "Maintenance - Kritican kvar (visoka temp + vibracije)"
+    when
+        $h: ExtruderTempTooHigh($m: machineId)
+        $v: ExcessiveVibration(machineId == $m)
+        not (CriticalFailure(machineId == $m))
+    then
+        System.out.println("[FW] CRITICAL FAILURE detektovan na masini " + $m);
+        insert(new Action(ActionType.EMERGENCY_STOP,
+                "Vanredno zaustavljanje - kombinacija visoke temperature i vibracija", $m, 0));
+        insert(new Action(ActionType.ALARM_USER,
+                "ALARM: kritican kvar na masini " + $m, $m, 0));
+        insert(new CriticalFailure($m));
+end
